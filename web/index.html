@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SBR Kelompok 12 · PID Tuner & Remote</title>
+<style>
+  :root {
+    --bg: #0f1318;
+    --panel: #161c23;
+    --panel-2: #1c242d;
+    --border: #2a3441;
+    --text: #e6edf3;
+    --muted: #8b98a8;
+    --accent: #2ea043;
+    --accent-dim: rgba(46, 160, 67, 0.16);
+    --blue: #58a6ff;
+    --amber: #d29922;
+    --red: #f85149;
+    --red-dim: rgba(248, 81, 73, 0.16);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+  }
+  .badge.ok { color: #3fb950; border-color: #2ea043; background: var(--accent-dim); }
+  .badge.warn { color: #e3b341; border-color: var(--amber); background: rgba(210,153,34,0.16); }
+  .badge.err { color: #ff7b72; border-color: var(--red); background: var(--red-dim); }
+  .conn-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  input[type="text"], input[type="number"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover { border-color: #4b5b6f; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { background: #b62324; border-color: var(--red); color: #fff; }
+  button.blue { background: #1f6feb; border-color: #388bfd; color: #fff; }
+
+  main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .telem-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 520px) {
+    .telem-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .metric .k { font-size: 11px; color: var(--muted); }
+  .metric .v {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .plot-wrap {
+    position: relative;
+    background: #0b0e12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  canvas#plot {
+    display: block;
+    width: 100%;
+    height: 210px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .l-raw::before { background: #8b98a8; }
+  .l-ang::before { background: #3fb950; }
+  .l-tgt::before { background: #58a6ff; }
+  .l-pwm::before { background: #d29922; }
+
+  .tune-group {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  .tune-group:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .tune-group h3 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .tune-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 72px 58px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  @media (max-width: 520px) {
+    .tune-row { grid-template-columns: 100px 1fr 64px 54px; gap: 5px; }
+  }
+  .tune-row label { font-size: 12px; color: var(--text); }
+  .tune-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .tune-row input[type="number"] { width: 100%; text-align: right; }
+  .nudge { display: flex; gap: 3px; }
+  .nudge button { padding: 4px 7px; font-family: var(--mono); }
+
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .checks label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    cursor: pointer;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .remote-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(84px, 112px));
+    grid-template-rows: repeat(3, 66px);
+    gap: 10px;
+    justify-content: center;
+    width: 100%;
+    max-width: 360px;
+  }
+  .dpad button {
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0;
+    border-radius: 10px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .dpad .empty { visibility: hidden; }
+  .log-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    min-height: 16px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SBR Kelompok 12 · Tuner &amp; Remote</h1>
+    <span id="connBadge" class="badge">Disconnected</span>
+    <span id="robotStateBadge" class="badge">WAIT</span>
+  </div>
+  <div class="conn-bar">
+    <input id="robotIp" type="text" value="http://192.168.4.1" size="18" title="Alamat IP Robot (SoftAP)">
+    <button id="btnWifi" class="blue" type="button">Connect Wi-Fi</button>
+    <button id="btnSerial" type="button">Connect USB Serial</button>
+    <button id="btnArm" class="danger" type="button">ARM / KILL</button>
+  </div>
+</header>
+
+<main>
+  <section class="left-col" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="card">
+      <div class="card-title">
+        <span>Telemetri &amp; Serial Plotter</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btnPausePlot" type="button">Pause</button>
+          <button id="btnClearPlot" type="button">Clear</button>
+          <button id="btnCsv" type="button">Download CSV</button>
+        </div>
+      </div>
+      <div class="telem-grid">
+        <div class="metric"><div class="k">Filtered Pitch</div><div class="v" id="mAngle">0.00°</div></div>
+        <div class="metric"><div class="k">Raw Accel</div><div class="v" id="mRaw">0.00°</div></div>
+        <div class="metric"><div class="k">Gyro Rate</div><div class="v" id="mGyro">0.0°/s</div></div>
+        <div class="metric"><div class="k">Target Angle</div><div class="v" id="mTarget">0.00°</div></div>
+        <div class="metric"><div class="k">PWM (L / R)</div><div class="v" id="mPwm">0 / 0</div></div>
+        <div class="metric"><div class="k">Loop / IMU</div><div class="v" id="mInfo">--</div></div>
+      </div>
+      <div class="plot-wrap"><canvas id="plot"></canvas></div>
+      <div class="legend">
+        <span class="l-raw">Raw Accel (°)</span>
+        <span class="l-ang">Filtered Pitch (°)</span>
+        <span class="l-tgt">Target (°)</span>
+        <span class="l-pwm">PWM / 5</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Remote Control (Bunker Challenge)</span>
+        <span id="remoteReadout" class="badge">M: 0.00 · T: 0.00</span>
+      </div>
+      <div class="remote-grid">
+        <div class="dpad">
+          <span class="empty"></span>
+          <button data-m="1" data-t="0" type="button">MAJU</button>
+          <span class="empty"></span>
+          <button data-m="0" data-t="-1" type="button">KIRI</button>
+          <button id="btnStopRemote" class="danger" type="button">STOP</button>
+          <button data-m="0" data-t="1" type="button">KANAN</button>
+          <span class="empty"></span>
+          <button data-m="-1" data-t="0" type="button">MUNDUR</button>
+          <span class="empty"></span>
+        </div>
+        <div class="log-line">Tahan tombol (atau WASD / Panah). Lepas = berhenti otomatis (failsafe 500 ms).</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="right-col">
+    <div class="card">
+      <div class="card-title">
+        <span>Live Tuning Parameter</span>
+        <button id="btnZeroSet" type="button">Ambil Sudut Sekarang → Setpoint</button>
+      </div>
+
+      <div id="tuningForm"></div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="c_useAxisX"> Pitch Axis X</label>
+        <label><input type="checkbox" id="c_invertImu"> Invert IMU</label>
+        <label><input type="checkbox" id="c_invertLeft"> Invert Motor L</label>
+        <label><input type="checkbox" id="c_invertRight"> Invert Motor R</label>
+        <label><input type="checkbox" id="c_armed" checked> Motor Armed</label>
+      </div>
+
+      <div class="actions">
+        <button id="btnSave" class="primary" type="button">Simpan ke Flash (NVS)</button>
+        <button id="btnCalGyro" type="button">Kalibrasi Gyro</button>
+        <button id="btnCopyCfg" type="button">Copy config.h</button>
+        <button id="btnReset" class="danger" type="button">Reset Default</button>
+      </div>
+      <div id="statusLog" class="log-line">Siap. Hubungkan via Wi-Fi AP (SBR-Kelompok12) atau USB-C Serial.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const PARAMS = [
+    { group: "PID Keseimbangan", key: "kp", label: "Kp (Proporsional)", min: 0, max: 80, step: 0.5, def: 24.0 },
+    { group: "PID Keseimbangan", key: "ki", label: "Ki (Integral)", min: 0, max: 400, step: 5, def: 15.0 },
+    { group: "PID Keseimbangan", key: "kd", label: "Kd (Derivatif)", min: 0, max: 5, step: 0.02, def: 0.65 },
+    { group: "PID Keseimbangan", key: "setpoint", label: "Setpoint (°)", min: -15, max: 15, step: 0.05, def: 0.0 },
+    { group: "Filter & Motor TB6612FNG", key: "alpha", label: "Alpha Filter", min: 0.900, max: 0.999, step: 0.001, def: 0.980 },
+    { group: "Filter & Motor TB6612FNG", key: "minPwm", label: "Min PWM (Deadzone)", min: 0, max: 80, step: 1, def: 28 },
+    { group: "Filter & Motor TB6612FNG", key: "maxPwm", label: "Max PWM (6V Cap)", min: 60, max: 255, step: 5, def: 200 },
+    { group: "Filter & Motor TB6612FNG", key: "trimLeft", label: "Trim Kiri", min: 0.70, max: 1.30, step: 0.01, def: 1.00 },
+    { group: "Filter & Motor TB6612FNG", key: "trimRight", label: "Trim Kanan", min: 0.70, max: 1.30, step: 0.01, def: 1.00 },
+    { group: "Filter & Motor TB6612FNG", key: "fallLimit", label: "Fall Limit (°)", min: 15, max: 70, step: 1, def: 40.0 },
+    { group: "Remote Control", key: "maxMoveAngle", label: "Max Sudut Gerak (°)", min: 0.1, max: 5.0, step: 0.1, def: 1.5 },
+    { group: "Remote Control", key: "maxTurnPwm", label: "Max PWM Belok", min: 10, max: 120, step: 5, def: 45.0 }
+  ];
+  const BOOL_KEYS = ["useAxisX", "invertImu", "invertLeft", "invertRight", "armed"];
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    mode: "none", // "wifi" | "serial" | "none"
+    baseUrl: "",
+    port: null,
+    writer: null,
+    reader: null,
+    pollTimer: null,
+    pushTimer: null,
+    plotPaused: false,
+    samples: [],
+    latest: { raw: 0, angle: 0, gyro: 0, target: 0, pwmL: 0, pwmR: 0 },
+    cfg: Object.fromEntries(PARAMS.map(p => [p.key, p.def])),
+    remoteMove: 0,
+    remoteTurn: 0,
+    remoteTimer: null
+  };
+  BOOL_KEYS.forEach(k => { state.cfg[k] = (k === "armed"); });
+
+  // Build tuning rows dynamically so slider, input, and nudge stay synchronized
+  const form = $("tuningForm");
+  let lastGroup = "";
+  let groupEl = null;
+  PARAMS.forEach(p => {
+    if (p.group !== lastGroup) {
+      groupEl = document.createElement("div");
+      groupEl.className = "tune-group";
+      const h = document.createElement("h3");
+      h.textContent = p.group;
+      groupEl.appendChild(h);
+      form.appendChild(groupEl);
+      lastGroup = p.group;
+    }
+    const row = document.createElement("div");
+    row.className = "tune-row";
+    row.innerHTML = `
+      <label for="n_${p.key}">${p.label}</label>
+      <input id="r_${p.key}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}">
+      <input id="n_${p.key}" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}">
+      <div class="nudge">
+        <button type="button" data-k="${p.key}" data-d="-1">-</button>
+        <button type="button" data-k="${p.key}" data-d="1">+</button>
+      </div>
+    `;
+    groupEl.appendChild(row);
+
+    const rng = row.querySelector(`#r_${p.key}`);
+    const num = row.querySelector(`#n_${p.key}`);
+    const setVal = (v) => {
+      const clamped = Math.min(p.max, Math.max(p.min, Number(v)));
+      if (Number.isNaN(clamped)) return;
+      const decimals = (String(p.step).split(".")[1] || "").length;
+      const rounded = Number(clamped.toFixed(decimals));
+      rng.value = rounded;
+      num.value = rounded;
+      state.cfg[p.key] = rounded;
+      schedulePushTune();
+    };
+    rng.addEventListener("input", () => setVal(rng.value));
+    num.addEventListener("change", () => setVal(num.value));
+    row.querySelectorAll(".nudge button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const dir = Number(btn.dataset.d);
+        setVal((state.cfg[p.key] || 0) + dir * p.step);
+      });
+    });
+  });
+
+  BOOL_KEYS.forEach(k => {
+    $("c_" + k).addEventListener("change", (e) => {
+      state.cfg[k] = e.target.checked;
+      schedulePushTune(true);
+    });
+  });
+
+  function applyConfigToUi(cfg) {
+    if (!cfg) return;
+    PARAMS.forEach(p => {
+      if (cfg[p.key] !== undefined) {
+        state.cfg[p.key] = Number(cfg[p.key]);
+        $("r_" + p.key).value = state.cfg[p.key];
+        $("n_" + p.key).value = state.cfg[p.key];
+      }
+    });
+    BOOL_KEYS.forEach(k => {
+      if (cfg[k] !== undefined) {
+        state.cfg[k] = Boolean(cfg[k]);
+        $("c_" + k).checked = state.cfg[k];
+      }
+    });
+    updateArmButton();
+  }
+
+  function updateArmButton() {
+    const btn = $("btnArm");
+    btn.textContent = state.cfg.armed ? "KILL MOTOR (ARMED)" : "ARM MOTOR (SAFE)";
+    btn.className = state.cfg.armed ? "danger" : "primary";
+  }
+
+  function setStatus(msg, badgeText, badgeCls) {
+    $("statusLog").textContent = msg;
+    if (badgeText) {
+      const b = $("connBadge");
+      b.textContent = badgeText;
+      b.className = "badge " + (badgeCls || "");
+    }
+  }
+
+  function pushSample(raw, angle, target, pwm) {
+    state.latest.raw = raw;
+    state.latest.angle = angle;
+    state.latest.target = target;
+    $("mRaw").textContent = raw.toFixed(2) + "°";
+    $("mAngle").textContent = angle.toFixed(2) + "°";
+    $("mTarget").textContent = target.toFixed(2) + "°";
+    if (!state.plotPaused) {
+      state.samples.push({ t: Date.now(), raw, angle, target, pwm });
+      if (state.samples.length > 240) state.samples.shift();
+      drawPlot();
+    }
+  }
+
+  function updateFromFullState(data) {
+    if (!data) return;
+    const raw = Number(data.raw || 0);
+    const angle = Number(data.angle || 0);
+    const gyro = Number(data.gyro || 0);
+    const target = Number(data.target || 0);
+    const pwmL = Number(data.pwmL || 0);
+    const pwmR = Number(data.pwmR || 0);
+    state.latest = { raw, angle, gyro, target, pwmL, pwmR };
+
+    $("mGyro").textContent = gyro.toFixed(1) + "°/s";
+    $("mPwm").textContent = `${pwmL} / ${pwmR}`;
+    $("mInfo").textContent = `${data.hz || 0}Hz · 0x${Number(data.whoAmI || 0).toString(16).toUpperCase()}`;
+
+    const rb = $("robotStateBadge");
+    if (!data.armed) {
+      rb.textContent = "DISARMED";
+      rb.className = "badge warn";
+    } else if (data.fallen) {
+      rb.textContent = "FALLEN";
+      rb.className = "badge err";
+    } else {
+      rb.textContent = "BALANCING";
+      rb.className = "badge ok";
+    }
+
+    pushSample(raw, angle, target, (pwmL + pwmR) * 0.5);
+
+    // Jangan timpa angka saat user sedang menggeser slider
+    if (!state.pushTimer && data.cfg) {
+      applyConfigToUi(data.cfg);
+    }
+  }
+
+  // --- Transport: Wi-Fi HTTP & USB Web Serial ---
+  async function apiPost(path, paramsObj) {
+    const body = new URLSearchParams();
+    Object.entries(paramsObj).forEach(([k, v]) => body.set(k, String(v)));
+
+    if (state.mode === "wifi") {
+      const res = await fetch(state.baseUrl + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    }
+    if (state.mode === "serial" && state.writer) {
+      let cmdLine = "";
+      if (path === "/api/tune") {
+        cmdLine = "SET " + Object.entries(paramsObj).map(([k, v]) => `${k}=${typeof v === "boolean" ? (v ? 1 : 0) : v}`).join(" ");
+      } else if (path === "/api/cmd") {
+        cmdLine = `CMD move=${paramsObj.move} turn=${paramsObj.turn}`;
+      } else if (path === "/api/action") {
+        cmdLine = `ACT ${paramsObj.op}`;
+      }
+      await sendSerialLine(cmdLine);
+      return { ok: true };
+    }
+    throw new Error("Belum terhubung ke robot");
+  }
+
+  function schedulePushTune(immediate = false) {
+    clearTimeout(state.pushTimer);
+    state.pushTimer = setTimeout(async () => {
+      state.pushTimer = null;
+      if (state.mode === "none") return;
+      try {
+        await apiPost("/api/tune", state.cfg);
+        setStatus("Parameter tuning terkirim ke robot.");
+      } catch (err) {
+        setStatus("Gagal kirim tuning: " + err.message);
+      }
+    }, immediate ? 10 : 80);
+  }
+
+  async function connectWifi(baseUrl) {
+    disconnectAll();
+    state.baseUrl = baseUrl.replace(/\/+$/, "");
+    try {
+      const res = await fetch(state.baseUrl + "/api/state");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      state.mode = "wifi";
+      updateFromFullState(data);
+      applyConfigToUi(data.cfg);
+      setStatus("Terhubung via Wi-Fi ke " + (state.baseUrl || location.host), "Wi-Fi Connected", "ok");
+      state.pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(state.baseUrl + "/api/state");
+          if (r.ok) updateFromFullState(await r.json());
+        } catch (_) {
+          setStatus("Koneksi Wi-Fi terputus sementara...", "Wi-Fi Retry", "warn");
+        }
+      }, 100);
+    } catch (err) {
+      setStatus("Gagal terhubung Wi-Fi (" + err.message + "). Pastikan terhubung ke SSID SBR-Kelompok12.", "Disconnected", "err");
+    }
+  }
+
+  async function sendSerialLine(line) {
+    if (!state.writer) return;
+    const data = new TextEncoder().encode(line + "\n");
+    await state.writer.write(data);
+  }
+
+  async function connectSerial() {
+    if (!("serial" in navigator)) {
+      setStatus("Browser tidak mendukung Web Serial API. Gunakan Chrome/Edge di http://localhost:8080.", "No WebSerial", "err");
+      return;
+    }
+    disconnectAll();
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      state.port = port;
+      state.writer = port.writable.getWriter();
+      state.mode = "serial";
+      setStatus("Terhubung via USB-C Serial (115200 baud).", "USB Serial", "ok");
+      readSerialLoop(port);
+      setTimeout(() => sendSerialLine("GET"), 150);
+    } catch (err) {
+      setStatus("Serial dibatalkan / gagal: " + err.message, "Disconnected", "err");
+    }
+  }
+
+  async function readSerialLoop(port) {
+    const decoder = new TextDecoder();
+    let buf = "";
+    const reader = port.readable.getReader();
+    state.reader = reader;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          handleSerialLine(line);
+        }
+      }
+    } catch (_) {
+      // Closed
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  function handleSerialLine(line) {
+    if (!line) return;
+    if (line.startsWith("@STATE:")) {
+      try {
+        const data = JSON.parse(line.slice(7));
+        updateFromFullState(data);
+        if (data.cfg) applyConfigToUi(data.cfg);
+      } catch (_) {}
+      return;
+    }
+    if (line.startsWith("@MSG:")) {
+      setStatus(line.slice(5));
+      return;
+    }
+    // Format Serial Plotter: raw:1.23,angle:0.45,setpoint:0.00,pwm:12.0
+    if (line.startsWith("raw:")) {
+      const vals = {};
+      line.split(",").forEach(part => {
+        const [k, v] = part.split(":");
+        vals[k] = Number(v);
+      });
+      if (!Number.isNaN(vals.angle)) {
+        pushSample(vals.raw || 0, vals.angle || 0, vals.setpoint || 0, vals.pwm || 0);
+      }
+    }
+  }
+
+  function disconnectAll() {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+    if (state.reader) {
+      try { state.reader.cancel(); } catch (_) {}
+      state.reader = null;
+    }
+    if (state.writer) {
+      try { state.writer.releaseLock(); } catch (_) {}
+      state.writer = null;
+    }
+    if (state.port) {
+      try { state.port.close(); } catch (_) {}
+      state.port = null;
+    }
+    state.mode = "none";
+  }
+
+  // --- Plotter Canvas ---
+  const canvas = $("plot");
+  const ctx = canvas.getContext("2d");
+  function drawPlot() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.clearRect(0, 0, w, h);
+
+    // Zero line + +-15 deg grid
+    ctx.strokeStyle = "#1f2730";
+    ctx.lineWidth = 1;
+    [-30, -15, 0, 15, 30].forEach(deg => {
+      const y = h * 0.5 - (deg / 45) * (h * 0.45);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    });
+
+    const pts = state.samples;
+    if (pts.length < 2) return;
+    const drawSeries = (getter, color, scaleMax) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const x = (i / (pts.length - 1)) * w;
+        const v = getter(pt);
+        const y = h * 0.5 - Math.max(-1, Math.min(1, v / scaleMax)) * (h * 0.45);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    };
+    drawSeries(p => p.raw, "#8b98a8", 45);
+    drawSeries(p => p.pwm / 5, "#d29922", 45);
+    drawSeries(p => p.target, "#58a6ff", 45);
+    drawSeries(p => p.angle, "#3fb950", 45);
+  }
+
+  // --- Remote Control (Joystick + D-Pad + Keyboard) ---
+  function setRemote(move, turn) {
+    state.remoteMove = Math.max(-1, Math.min(1, move));
+    state.remoteTurn = Math.max(-1, Math.min(1, turn));
+    $("remoteReadout").textContent = `M: ${state.remoteMove.toFixed(2)} · T: ${state.remoteTurn.toFixed(2)}`;
+    sendRemoteNow();
+    if ((state.remoteMove !== 0 || state.remoteTurn !== 0) && !state.remoteTimer) {
+      state.remoteTimer = setInterval(sendRemoteNow, 70);
+    } else if (state.remoteMove === 0 && state.remoteTurn === 0 && state.remoteTimer) {
+      clearInterval(state.remoteTimer);
+      state.remoteTimer = null;
+    }
+  }
+
+  async function sendRemoteNow() {
+    if (state.mode === "none") return;
+    try {
+      await apiPost("/api/cmd", {
+        move: state.remoteMove.toFixed(2),
+        turn: state.remoteTurn.toFixed(2)
+      });
+    } catch (_) {}
+  }
+
+  document.querySelectorAll(".dpad button[data-m]").forEach(btn => {
+    const m = Number(btn.dataset.m);
+    const t = Number(btn.dataset.t);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      setRemote(m, t);
+    });
+    btn.addEventListener("pointerup", () => setRemote(0, 0));
+    btn.addEventListener("pointercancel", () => setRemote(0, 0));
+  });
+  $("btnStopRemote").addEventListener("click", () => setRemote(0, 0));
+
+  const keys = new Set();
+  function syncKeys() {
+    let m = 0, t = 0;
+    if (keys.has("w") || keys.has("arrowup")) m += 1;
+    if (keys.has("s") || keys.has("arrowdown")) m -= 1;
+    if (keys.has("d") || keys.has("arrowright")) t += 1;
+    if (keys.has("a") || keys.has("arrowleft")) t -= 1;
+    setRemote(m, t);
+  }
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    const k = e.key.toLowerCase();
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k) && !keys.has(k)) {
+      keys.add(k);
+      syncKeys();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (keys.delete(k)) syncKeys();
+  });
+
+  // --- UI Action Buttons ---
+  $("btnWifi").addEventListener("click", () => connectWifi($("robotIp").value));
+  $("btnSerial").addEventListener("click", connectSerial);
+  $("btnArm").addEventListener("click", () => {
+    state.cfg.armed = !state.cfg.armed;
+    $("c_armed").checked = state.cfg.armed;
+    updateArmButton();
+    schedulePushTune(true);
+  });
+  $("btnZeroSet").addEventListener("click", async () => {
+    const cur = Number(state.latest.angle.toFixed(2));
+    state.cfg.setpoint = cur;
+    $("r_setpoint").value = cur;
+    $("n_setpoint").value = cur;
+    if (state.mode !== "none") {
+      try { await apiPost("/api/action", { op: "zero_setpoint" }); } catch (_) {}
+    }
+    setStatus(`Setpoint di-set ke sudut saat ini (${cur}°).`);
+  });
+  $("btnSave").addEventListener("click", async () => {
+    try {
+      await apiPost("/api/tune", state.cfg);
+      await apiPost("/api/action", { op: "save" });
+      setStatus("Tuning berhasil disimpan permanen ke Flash NVS ESP32-S3.");
+    } catch (err) {
+      setStatus("Gagal simpan NVS: " + err.message);
+    }
+  });
+  $("btnCalGyro").addEventListener("click", async () => {
+    try {
+      await apiPost("/api/action", { op: "cal_gyro" });
+      setStatus("Kalibrasi gyro dijalankan (~0.6s, tahan robot tetap diam).");
+    } catch (err) {
+      setStatus("Gagal kalibrasi gyro: " + err.message);
+    }
+  });
+  $("btnReset").addEventListener("click", async () => {
+    try {
+      const res = await apiPost("/api/action", { op: "reset" });
+      if (res && res.cfg) applyConfigToUi(res.cfg);
+      else {
+        PARAMS.forEach(p => state.cfg[p.key] = p.def);
+        BOOL_KEYS.forEach(k => state.cfg[k] = (k === "armed"));
+        applyConfigToUi(state.cfg);
+      }
+      setStatus("Parameter direset ke nilai default.");
+    } catch (err) {
+      setStatus("Gagal reset: " + err.message);
+    }
+  });
+  $("btnCopyCfg").addEventListener("click", async () => {
+    const c = state.cfg;
+    const snippet =
+`// Paste ke struct TuningConfig di src/config.h
+float kp = ${c.kp}f;
+float ki = ${c.ki}f;
+float kd = ${c.kd}f;
+float setpoint = ${c.setpoint}f;
+float alpha = ${c.alpha}f;
+int16_t minPwm = ${c.minPwm};
+int16_t maxPwm = ${c.maxPwm};
+float trimLeft = ${c.trimLeft}f;
+float trimRight = ${c.trimRight}f;
+float fallLimit = ${c.fallLimit}f;
+float maxMoveAngle = ${c.maxMoveAngle}f;
+float maxTurnPwm = ${c.maxTurnPwm}f;`;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setStatus("Snippet TuningConfig disalin ke clipboard.");
+    } catch (_) {
+      setStatus(snippet);
+    }
+  });
+  $("btnPausePlot").addEventListener("click", () => {
+    state.plotPaused = !state.plotPaused;
+    $("btnPausePlot").textContent = state.plotPaused ? "Resume" : "Pause";
+  });
+  $("btnClearPlot").addEventListener("click", () => { state.samples = []; drawPlot(); });
+  $("btnCsv").addEventListener("click", () => {
+    const header = "timestamp_ms,raw_deg,filtered_deg,target_deg,pwm\n";
+    const rows = state.samples.map(s => `${s.t},${s.raw.toFixed(3)},${s.angle.toFixed(3)},${s.target.toFixed(3)},${s.pwm.toFixed(1)}`).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "sbr_telemetry.csv";
+    a.click();
+  });
+
+  // Auto-connect ke same-origin saat halaman dibuka langsung dari SoftAP ESP32 (192.168.4.1)
+  const isLocalHost = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.protocol === "file:";
+  if (!isLocalHost) {
+    $("robotIp").value = location.origin;
+    connectWifi(location.origin);
+  }
+  drawPlot();
+})();
+</script>
+</body>
+</html>
