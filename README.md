@@ -138,4 +138,4 @@ Selama perakitan dan pengujian lapangan, kami menemukan tiga kendala utama beser
 ## 8. Kesimpulan & Video Demonstrasi
 - Robot *self-balancing* berbasis `ESP32-S3`, `MPU6500`, `TB6612FNG`, dan dua motor DC N20 berhasil mengintegrasikan materi Modul 1 sampai Modul 5 ke dalam loop kendali *real-time* 200 Hz beserta antarmuka web lokal untuk tuning PID dan *remote control* nirkabel.
 - Melalui kombinasi *Complementary Filter* (`alpha = 0.982`) dan kendali PID (`Kp = 62`, `Ki = 105`, `Kd = 0.6`, `Setpoint = -4.9°`), robot mampu berdiri secara mandiri dan menyelesaikan seluruh 3 kali percobaan gerak maju sejauh 1 meter dalam waktu 4 hingga 5 detik.
-- **Tautan Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12 (Google Drive)](https://drive.google.com/drive/folders/REPLACE_WITH_DEMO_VIDEO_LINK)
+- **Tautan Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12 (Google Drive)]([https://drive.google.com/drive/folders/REPLACE_WITH_DEMO_VIDEO_LINK](https://drive.google.com/drive/folders/1Jgx-AAJaWnhrFg7JmRyihCqwgquN66tt?usp=drive_link))
