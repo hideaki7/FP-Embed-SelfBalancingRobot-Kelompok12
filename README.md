@@ -9,7 +9,7 @@
 
 ---
 
-## 2. Latar Belakang & Tujuan
+## 1. Latar Belakang & Tujuan
 Robot beroda dua memiliki dinamika *inverted pendulum* yang tidak stabil secara alami. Tanpa koreksi torsi roda secara terus-menerus, pusat massa robot langsung jatuh ke depan atau ke belakang akibat gravitasi. Kami merancang sistem kendali umpan balik tertutup (*closed-loop control*) pada mikrokontroler `ESP32-S3` untuk membaca kemiringan sasis secara cepat dan menggerakkan kedua roda ke arah jatuh agar robot tetap tegak.
 
 Proyek ini menargetkan dua capaian fungsional utama:
@@ -18,7 +18,7 @@ Proyek ini menargetkan dua capaian fungsional utama:
 
 ---
 
-## 3. Spesifikasi Hardware & Bill of Materials (BOM)
+## 2. Spesifikasi Hardware & Bill of Materials (BOM)
 
 | Kategori | Komponen | Jml | Spesifikasi | Harga Satuan | Subtotal |
 | :--- | :--- | :---: | :--- | :---: | :---: |
@@ -44,12 +44,12 @@ Kami mencetak rangka utama menggunakan material PLA pada sasis v7 dengan pemisah
 
 ---
 
-## 4. Arsitektur Sistem & Wiring Diagram
+## 3. Arsitektur Sistem & Wiring Diagram
 
-### 4.1 Diagram Blok Sistem
+### 3.1 Diagram Blok Sistem
 ![Diagram Blok Sistem](assets/block_diagram.svg)
 
-### 4.2 Skematik Wiring & Pemisahan Daya (Proteus Schematic Style)
+### 3.2 Skematik Wiring & Pemisahan Daya (Proteus Schematic Style)
 ![Skematik Wiring Proteus](assets/wiring_diagram.svg)
 
 | Fungsi | Pin ESP32-S3 | Pin Modul Tujuan | Keterangan |
@@ -67,9 +67,9 @@ Kami memisahkan suplai daya aktuator (`VM +7.4V` langsung dari baterai melalui s
 
 ---
 
-## 5. Implementasi Metode (Inti Teknis)
+## 4. Implementasi Metode (Inti Teknis)
 
-### 5.1 Data Akuisisi, Periferal, & Filtering
+### 4.1 Data Akuisisi, Periferal, & Filtering
 Pada tingkat perangkat keras, kami menginisialisasi seluruh pin arah motor `TB6612FNG` (`AIN1`, `AIN2`, `BIN1`, `BIN2`, `STBY`) serta tombol `BOOT` (`GPIO 0`) menggunakan antarmuka GPIO dasar seperti pada Modul 1. Untuk mengendalikan kecepatan kedua motor DC N20, kami mengonfigurasi dua kanal LEDC PWM beresolusi 8-bit pada frekuensi 20 kHz (`ledcAttach` dan `ledcWrite`) beserta konversi tanda perintah menjadi logika putar maju, mundur, dan *short brake* seperti pada Modul 2.
 
 Pembacaan orientasi robot berjalan melalui protokol I2C berkecepatan 400 kHz pada pin `GPIO 16` (`SDA`) dan `GPIO 17` (`SCL`), serta pengiriman telemetri ke komputer dan antarmuka web melalui komunikasi serial 115200 baud seperti pada Modul 3. Dalam [imu.h](src/imu.h), firmware mengaktifkan *Digital Low-Pass Filter* (DLPF) internal `MPU6500` pada register `CONFIG = 0x03` (~41 Hz untuk *gyroscope* agar delay fase tetap kecil) dan `ACCEL_CONFIG_2 = 0x04` (~21.2 Hz untuk *accelerometer* agar getaran mekanis sasis teredam). Saat robot dinyalakan dalam kondisi diam, firmware mengambil rata-rata 300 sampel untuk menghitung bias *gyroscope* dan menjaganya agar tidak tertimpa apabila robot terdeteksi bergerak.
@@ -80,7 +80,7 @@ $$\theta_k = \alpha(\theta_{k-1} + \omega_k \cdot dt) + (1 - \alpha)\theta_{\tex
 
 Nilai bobot akhir $\alpha = 0.982$ meredam lonjakan akselerasi linear akibat getaran motor sambil tetap mengoreksi *drift* sudut secara cepat.
 
-### 5.2 Sistem Kontrol & Proses Tuning
+### 4.2 Sistem Kontrol & Proses Tuning
 Pengendalian keseimbangan menerapkan algoritma PID (*Proportional-Integral-Derivative*) dengan suku derivatif langsung dari laju *gyroscope* (*derivative on measurement*) seperti pada Modul 5:
 
 $$u = K_p (\theta_{\text{filtered}} - \theta_{\text{target}}) + \text{clamp}\left(\int K_i e \, dt\right) + K_d \omega_{\text{gyro}}$$
@@ -107,15 +107,15 @@ Proses tuning berlangsung secara bertahap lewat halaman web secara *live* sebelu
 
 ---
 
-## 6. Hasil Pengujian & Data Eksperimen
+## 5. Hasil Pengujian & Data Eksperimen
 
-### 6.1 Grafik Serial Plotter (Raw vs Filtered & Respon PWM)
+### 5.1 Grafik Serial Plotter (Raw vs Filtered & Respon PWM)
 Grafik di bawah diambil dari cuplikan data telemetri pada [telemetry_data.csv](assets/telemetry_data.csv) berdurasi 10,54 detik (105 sampel). Selama fase berdiri di sekitar target `-3.35°` hingga menerima perintah gerak (`target` bergeser ke `-7.35°` dan `-1.88°`), data mentah *accelerometer* (`Raw Accel`) berfluktuasi antara `-10.68°` sampai `+6.78°` akibat getaran dan percepatan sasis, sedangkan keluaran *Complementary Filter* (`Filtered Pitch`) tetap halus mengikuti garis target dengan respon PWM yang teratur.
 
 ![Grafik Serial Plotter Raw vs Filtered](assets/serial_plotter_chart.svg)
 
-### 6.2 Tabel Pengujian Performa di Lintasan
-Pengujian gerak maju melalui kendali jarak jauh Wi-Fi dilakukan pada lintasan lurus sepanjang **1 meter** sebanyak 3 kali percobaan.
+### 5.2 Tabel Pengujian Performa di Lintasan
+Pada pengujian mandiri, robot sudah mampu berdiri tegak secara mandiri tanpa penyangga, namun masih mengalami sedikit getaran mekanis sehingga kami perlu melakukan kalibrasi ulang setiap kali robot berdiri. Untuk mengukur performa gerak, kami membuat *checkpoint* berupa lintasan garis lurus sejauh **1 meter** dan menjalankan pengujian gerak maju via Wi-Fi sebanyak 3 kali percobaan.
 
 | Percobaan | Jarak Tempuh (m) | Waktu Tempuh (detik) | Status | Catatan Parameter |
 | :---: | :---: | :---: | :---: | :--- |
@@ -125,16 +125,16 @@ Pengujian gerak maju melalui kendali jarak jauh Wi-Fi dilakukan pada lintasan lu
 
 ---
 
-## 7. Analisis Kendala & Evaluasi
+## 6. Analisis Kendala & Evaluasi
 Selama perakitan dan pengujian lapangan, kami menemukan tiga kendala utama beserta evaluasinya:
 
 1. **Akurasi pembacaan `MPU6500` menurun**: Pembacaan sudut mentah sensor sempat menunjukkan fluktuasi dan *offset* yang kurang stabil. Kemungkinan penyebabnya adalah proses penyolderan header atau kabel dilakukan tanpa mencabut modul `MPU6500` terlebih dahulu, sehingga paparan panas berlebih dari solder memengaruhi sensitivitas komponen MEMS internal. Sebagai mitigasi, kami melakukan kalibrasi bias *gyroscope* ulang saat kondisi diam dan memperkuat filter *hardware* DLPF pada register sensor.
 2. **Trade-off getaran mekanis terhadap nilai PWM**: Saat `Kp` atau batas PWM disetel tinggi agar torsi koreksi cepat, bodi robot ikut bergetar cukup kuat ketika mempertahankan keseimbangan. Sebaliknya, saat nilai PWM diturunkan untuk meredam getaran, tenaga motor tidak cukup kuat untuk menahan kemiringan ketika robot terdorong. Kami mengatasinya dengan memasang kapasitor `100nF` pada terminal motor N20, menurunkan `Min PWM` ke `22`, serta menambahkan *soft deadzone ramp* pada kode kendali.
-3. **Dudukan PCB pada rel sasis kurang rapat**: Celah pada slot rel Lantai 2 membuat PCB kontrol tidak terkunci sepenuhnya kaku. Setiap kali robot terjatuh selama proses tuning awal, PCB sedikit bergeser terhadap sasis sehingga mengubah titik berat relatif terhadap `MPU6500` dan menggeser nilai `Setpoint` (`-3°` hingga `-6°`). Penambahan pengunci sasis membantu menahan pergeseran tersebut, diikuti penyesuaian ulang tombol `Ambil Sudut Sekarang -> Setpoint` di antarmuka web sebelum percobaan lintasan.
+3. **Dudukan PCB pada rel sasis kurang rapat**: Celah pada slot rel Lantai 2 membuat PCB kontrol tidak terkunci sepenuhnya kaku. Setiap kali robot terjatuh selama proses tuning awal, PCB sedikit bergeser terhadap sasis sehingga mengubah titik berat relatif terhadap `MPU6500` dan menggeser nilai `Setpoint` (`-3°` hingga `-6°`). Sebagai solusi, kami tidak memakai komponen pengunci hasil cetak 3D, melainkan mengganjal celah dudukan tersebut menggunakan perekat busa ganda (*double foam tape*) agar PCB terpasang rapat dan tidak mudah terlepas saat pengujian, lalu menyesuaikan ulang `Setpoint` lewat antarmuka web sebelum percobaan lintasan.
 
 ---
 
-## 8. Kesimpulan & Video Demonstrasi
+## 7. Kesimpulan & Video Demonstrasi
 - Robot *self-balancing* berbasis `ESP32-S3`, `MPU6500`, `TB6612FNG`, dan dua motor DC N20 berhasil mengintegrasikan materi Modul 1 sampai Modul 5 ke dalam loop kendali *real-time* 200 Hz beserta antarmuka web lokal untuk tuning PID dan *remote control* nirkabel.
 - Melalui kombinasi *Complementary Filter* (`alpha = 0.982`) dan kendali PID (`Kp = 62`, `Ki = 105`, `Kd = 0.6`, `Setpoint = -4.9°`), robot mampu berdiri secara mandiri dan menyelesaikan seluruh 3 kali percobaan gerak maju sejauh 1 meter dalam waktu 4 hingga 5 detik.
-- **Tautan Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12 (Google Drive)](https://drive.google.com/drive/folders/REPLACE_WITH_DEMO_VIDEO_LINK](https://drive.google.com/drive/folders/1Jgx-AAJaWnhrFg7JmRyihCqwgquN66tt?usp=drive_link )
+- **Link Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12](https://drive.google.com/drive/folders/1Jgx-AAJaWnhrFg7JmRyihCqwgquN66tt?usp=drive_link)
