@@ -23,7 +23,6 @@ Proyek ini menargetkan dua capaian fungsional utama:
 | Kategori | Komponen | Jml | Spesifikasi | Harga Satuan | Subtotal |
 | :--- | :--- | :---: | :--- | :---: | :---: |
 | Rangka | Sasis 3D Print + Pengunci | 1 set | `Sasis_v7_6_plus_Pengunci_PrintReady.stl` (~121g PLA) | Rp 39.300 | Rp 39.300 |
-| | Adaptor Bodi Motor N20 + Baut M3 | 2 + 4 | Lubang kolong 22.6 x 19.6 mm | Rp - *(menyusul)* | Rp - *(menyusul)* |
 | Penggerak | Motor DC N20 | 2 | 6V 300 RPM, as 3 mm D-shaft | Rp 46.459 | Rp 92.918 |
 | | Roda N20 | 2 | Diameter 34 mm, lebar 7 mm | Rp 14.000 | Rp 28.000 |
 | | Kapasitor Keramik `100nF` (`104`) | 2 | Non-polar, disolder langsung pada terminal tiap motor | Rp 300 | Rp 600 |
@@ -138,4 +137,4 @@ Selama perakitan dan pengujian lapangan, kami menemukan tiga kendala utama beser
 ## 8. Kesimpulan & Video Demonstrasi
 - Robot *self-balancing* berbasis `ESP32-S3`, `MPU6500`, `TB6612FNG`, dan dua motor DC N20 berhasil mengintegrasikan materi Modul 1 sampai Modul 5 ke dalam loop kendali *real-time* 200 Hz beserta antarmuka web lokal untuk tuning PID dan *remote control* nirkabel.
 - Melalui kombinasi *Complementary Filter* (`alpha = 0.982`) dan kendali PID (`Kp = 62`, `Ki = 105`, `Kd = 0.6`, `Setpoint = -4.9°`), robot mampu berdiri secara mandiri dan menyelesaikan seluruh 3 kali percobaan gerak maju sejauh 1 meter dalam waktu 4 hingga 5 detik.
-- **Tautan Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12 (Google Drive)]([https://drive.google.com/drive/folders/REPLACE_WITH_DEMO_VIDEO_LINK](https://drive.google.com/drive/folders/1Jgx-AAJaWnhrFg7JmRyihCqwgquN66tt?usp=drive_link))
+- **Tautan Video Demonstrasi**: [Video Demonstrasi Robot Self-Balancing Kelompok 12 (Google Drive)](https://drive.google.com/drive/folders/REPLACE_WITH_DEMO_VIDEO_LINK](https://drive.google.com/drive/folders/1Jgx-AAJaWnhrFg7JmRyihCqwgquN66tt?usp=drive_link )
