@@ -22,19 +22,19 @@ Proyek ini menargetkan dua capaian fungsional utama:
 
 | Kategori | Komponen | Jml | Spesifikasi | Harga Satuan | Subtotal |
 | :--- | :--- | :---: | :--- | :---: | :---: |
-| Rangka | Sasis 3D Print + Pengunci | 1 set | `Sasis_v7_6_plus_Pengunci_PrintReady.stl` (~121g PLA) | Rp - *(menyusul)* | Rp - *(menyusul)* |
+| Rangka | Sasis 3D Print + Pengunci | 1 set | `Sasis_v7_6_plus_Pengunci_PrintReady.stl` (~121g PLA) | Rp 39.300 | Rp 39.300 |
 | | Adaptor Bodi Motor N20 + Baut M3 | 2 + 4 | Lubang kolong 22.6 x 19.6 mm | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| Penggerak | Motor DC N20 | 2 | 6V 300 RPM, as 3 mm D-shaft | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Roda N20 | 2 | Diameter 34 mm, lebar 7 mm | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Kapasitor Keramik `100nF` (`104`) | 2 | Non-polar, disolder langsung pada terminal tiap motor | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| Kontrol | `ESP32-S3-DevKitC-1 N16R8` | 1 | Dual USB-C, 240 MHz Dual-Core | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Driver Motor `TB6612FNG` | 1 | Dual H-Bridge 16-pin + female header | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Sensor IMU `MPU6500` / `GY-6500` | 1 | I2C (`GPIO 16/17`, alamat `0x68`) | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Step-Down `LM2596` | 1 | Output diset `5.00 V` menuju pin `5V` ESP32-S3 | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | Elko `470uF 35V` + Terminal `KF301` | 2 + 1 | Filter jalur `VM +7.4V` dan `+5.00V` | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| | PCB Lubang Double-Layer | 1 | 70 x 90 mm, terpasang di rel Lantai 2 | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| Daya | Saklar `KCD1-101` + Holder 2S + 2x `18650` | 1 set | 7.4V nominal / 8.4V penuh | Rp - *(menyusul)* | Rp - *(menyusul)* |
-| **Total Biaya** | | | | | **Rp - *(menyusul)*** |
+| Penggerak | Motor DC N20 | 2 | 6V 300 RPM, as 3 mm D-shaft | Rp 46.459 | Rp 92.918 |
+| | Roda N20 | 2 | Diameter 34 mm, lebar 7 mm | Rp 14.000 | Rp 28.000 |
+| | Kapasitor Keramik `100nF` (`104`) | 2 | Non-polar, disolder langsung pada terminal tiap motor | Rp 300 | Rp 600 |
+| Kontrol | `ESP32-S3-DevKitC-1 N16R8` | 1 | Dual USB-C, 240 MHz Dual-Core | Barang pribadi | Rp 0 |
+| | Driver Motor `TB6612FNG` | 1 | Dual H-Bridge 16-pin + female header | Rp 26.979 | Rp 26.979 |
+| | Sensor IMU `MPU6500` / `GY-6500` | 1 | I2C (`GPIO 16/17`, alamat `0x68`) | Rp 34.356 | Rp 34.356 |
+| | Step-Down `LM2596` | 1 | Output diset `5.00 V` menuju pin `5V` ESP32-S3 | Barang pribadi | Rp 0 |
+| | Elko `470uF 35V` + Terminal `KF301` | 2 + 1 | Filter jalur `VM +7.4V` dan `+5.00V` | Barang pribadi | Rp 0 |
+| | PCB Lubang Double-Layer | 1 | 70 x 90 mm, terpasang di rel Lantai 2 | Rp 10.831 | Rp 10.831 |
+| Daya | Saklar `KCD1-101` + Holder 2S + 2x `18650` | 1 set | 7.4V nominal / 8.4V penuh | Barang pribadi | Rp 0 |
+| **Total Biaya** | | | | | **Rp 232.984** |
 
 ### Desain Mekanik & Sasis Prototipe
 Kami mencetak rangka utama menggunakan material PLA pada sasis v7 dengan pemisahan tiga lantai: Lantai 1 untuk kedua motor N20 dan roda, Lantai 2 untuk PCB kontrol beserta driver dan mikrokontroler, serta Lantai 3 untuk penempatan baterai 2S 18650.
